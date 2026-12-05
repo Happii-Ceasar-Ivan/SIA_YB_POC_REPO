@@ -1,0 +1,34 @@
+{
+  "run": 1,
+  "TC-02": {
+    "requests": 50,
+    "201": 1,
+    "409": 49,
+    "other": 0,
+    "db_rows": 1,
+    "pass": true
+  },
+  "TC-05": {
+    "n": 200,
+    "p50_ms": 162.7,
+    "p95_ms": 646.04,
+    "p99_ms": 860.45,
+    "max_ms": 1310.73,
+    "mean_ms": 240.5,
+    "requests": 200,
+    "concurrency": 20,
+    "errors": 0,
+    "error_detail": [],
+    "pass": false
+  },
+  "TC-11": {
+    "n": 200,
+    "p50_ms": 3.32,
+    "p95_ms": 4.18,
+    "p99_ms": 4.42,
+    "max_ms": 4.66,
+    "mean_ms": 3.36,
+    "pass": true
+  },
+  "note": "pass flags recomputed 2026-11-28 from measured p95 after fixing a script bug that ignored the latency targets"
+}

@@ -1,0 +1,93 @@
+name: yb-poc
+
+x-app: &app
+  build: .
+  image: yb-poc-app:latest
+  environment: &appenv
+    DATABASE_URL: postgresql://yb:yb@postgres:5432/yb
+    REDIS_URL: redis://redis:6379/0
+    AMQP_URL: amqp://guest:guest@rabbitmq:5672/
+    BILLING_URL: http://billing:8002
+    BILLING_WEBHOOK_URL: http://billing:8002/v1/webhooks/payments
+    WEBHOOK_SECRET: poc-webhook-secret-change-me
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+    rabbitmq: { condition: service_healthy }
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: yb
+      POSTGRES_PASSWORD: yb
+      POSTGRES_DB: yb
+    ports: ["5432:5432"]
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U yb -d yb"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    ports: ["5672:5672", "15672:15672"]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+
+  booking:
+    <<: *app
+    command: uvicorn booking.main:app --host 0.0.0.0 --port 8001 --no-access-log --workers ${BOOKING_WORKERS:-1}
+    ports: ["8001:8001"]
+    volumes:
+      - ./demo:/app/demo:ro
+    healthcheck: &hc
+      test: ["CMD", "python", "-c", "import urllib.request,os;urllib.request.urlopen('http://localhost:'+os.environ['PORT']+'/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    environment:
+      <<: *appenv
+      PORT: "8001"
+
+  billing:
+    <<: *app
+    command: uvicorn billing.main:app --host 0.0.0.0 --port 8002
+    ports: ["8002:8002"]
+    healthcheck: *hc
+    environment:
+      <<: *appenv
+      PORT: "8002"
+
+  mock-gateway:
+    <<: *app
+    command: uvicorn mock_gateway.main:app --host 0.0.0.0 --port 8003
+    ports: ["8003:8003"]
+    healthcheck: *hc
+    environment:
+      <<: *appenv
+      PORT: "8003"
+
+  notification:
+    <<: *app
+    command: uvicorn notification.main:app --host 0.0.0.0 --port 8004
+    ports: ["8004:8004"]
+    healthcheck: *hc
+    environment:
+      <<: *appenv
+      PORT: "8004"

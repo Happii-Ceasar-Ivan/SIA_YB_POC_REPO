@@ -1,0 +1,21 @@
+== run 1
+.TC-02 201=1 409=49 other=0 rows=1
+...TC-06 webhook->reservation CONFIRMED in 565.0 ms
+TC-07 payment rows=1 events=1 duplicate responses=2
+..TC-09 retries=3 attempts=[0, 1, 2, 3] time_to_dlq_s=1.52 dlq_x-retry=3 delivered=0
+.TC-10 published=100 delivered=100 lost=0 recovery_s=3.00
+29 passed in 55.05s
+== run 2
+.TC-02 201=1 409=49 other=0 rows=1
+...TC-06 webhook->reservation CONFIRMED in 562.3 ms
+TC-07 payment rows=1 events=1 duplicate responses=2
+..TC-09 retries=3 attempts=[0, 1, 2, 3] time_to_dlq_s=1.56 dlq_x-retry=3 delivered=0
+.TC-10 published=100 delivered=100 lost=0 recovery_s=2.91
+29 passed in 54.30s
+== run 3
+.TC-02 201=1 409=49 other=0 rows=1
+...TC-06 webhook->reservation CONFIRMED in 576.1 ms
+TC-07 payment rows=1 events=1 duplicate responses=2
+..TC-09 retries=3 attempts=[0, 1, 2, 3] time_to_dlq_s=1.53 dlq_x-retry=3 delivered=0
+.TC-10 published=100 delivered=100 lost=0 recovery_s=4.08
+29 passed in 55.18s

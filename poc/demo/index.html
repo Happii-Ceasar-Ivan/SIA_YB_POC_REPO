@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YB Rental POC bench</title>
+<style>
+:root {
+  --ground: #eef0f2;
+  --panel: #f8f9fa;
+  --ink: #1b2228;
+  --ink-2: #47525c;
+  --rule: #cfd5da;
+  --amber: #f0b000;
+  --amber-press: #d69c00;
+  --pass: #11704e;
+  --pass-tint: #dcefe6;
+  --fail: #b3261e;
+  --fail-tint: #f7dfdc;
+  --wait: #8a949c;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font: 18px/1.45 system-ui, "Segoe UI", Roboto, sans-serif;
+  color: var(--ink);
+  background: var(--ground);
+  font-variant-numeric: tabular-nums;
+}
+* { box-sizing: border-box; }
+::selection { background: var(--amber); color: var(--ink); }
+body { margin: 0; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+header {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem 2rem;
+  padding: 1.25rem 2rem 1rem; border-bottom: 1px solid var(--rule); background: var(--panel);
+}
+h1 { margin: 0; font-size: 1.6rem; letter-spacing: -0.01em; }
+h1 span { font-weight: 400; color: var(--ink-2); }
+.health { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; margin: 0; padding: 0; list-style: none; font-size: 0.85rem; color: var(--ink-2); }
+.health li { display: flex; align-items: center; gap: 0.4rem; }
+.health .down-label { color: var(--fail); font-weight: 700; }
+.dot { width: 0.65rem; height: 0.65rem; border-radius: 50%; background: var(--wait); }
+.dot.up { background: var(--pass); }
+.dot.down { background: var(--fail); }
+
+main { display: grid; grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr); gap: 0 2.5rem; padding: 0 2rem 3rem; max-width: 1500px; margin: 0 auto; }
+@media (max-width: 900px) { main { grid-template-columns: 1fr; padding: 0 1rem 2rem; } header { padding: 1rem; } }
+
+.row { padding: 1.4rem 0 1.5rem; border-bottom: 1px solid var(--rule); }
+.row-head { display: grid; grid-template-columns: 4.2rem 1fr auto; gap: 0 1rem; align-items: start; }
+.hyp { font-weight: 700; font-size: 1.05rem; padding-top: 0.15rem; }
+.hyp small { display: block; font-weight: 400; font-size: 0.85rem; color: var(--ink-2); }
+h2 { margin: 0 0 0.2rem; font-size: 1.25rem; }
+.claim { margin: 0; color: var(--ink-2); max-width: 62ch; }
+.run {
+  font: inherit; font-weight: 650; font-size: 0.95rem; color: var(--ink);
+  background: var(--amber); border: 0; border-radius: 6px; padding: 0.6rem 1.15rem; cursor: pointer;
+  box-shadow: 0 1px 2px rgb(27 34 40 / 0.25); transition: background 150ms ease-out, transform 150ms ease-out;
+  white-space: nowrap; min-width: 7.5rem;
+}
+.run:hover { background: var(--amber-press); }
+.run:active { transform: translateY(1px); }
+.run:disabled { background: var(--rule); color: var(--ink-2); cursor: not-allowed; box-shadow: none; }
+.run[aria-busy="true"] { cursor: progress; }
+
+.verdict { display: none; margin: 0.9rem 0 0 5.2rem; padding: 0.55rem 0.85rem; border-radius: 6px; font-weight: 600; border: 1px solid; }
+.verdict.pass { display: block; background: var(--pass-tint); color: var(--pass); border-color: var(--pass); }
+.verdict.fail { display: block; background: var(--fail-tint); color: var(--fail); border-color: var(--fail); }
+@media (max-width: 900px) { .verdict, .ledger, .race { margin-left: 0; } .row-head { grid-template-columns: 3.6rem 1fr; } .row-head .run { grid-column: 2; justify-self: start; margin-top: 0.6rem; } }
+
+.ledger { list-style: none; margin: 0.75rem 0 0 5.2rem; padding: 0; font-size: 0.9rem; }
+.ledger li { border-top: 1px dashed var(--rule); padding: 0.35rem 0; }
+.ledger summary { display: grid; grid-template-columns: 3.4rem 1fr auto auto; gap: 0.75rem; align-items: baseline; cursor: pointer; list-style: none; }
+.ledger summary::-webkit-details-marker { display: none; }
+.ledger summary::after { content: "JSON"; font-size: 0.8rem; color: var(--ink-2); border: 1px solid var(--rule); border-radius: 4px; padding: 0 0.3rem; }
+.ledger details[open] summary::after { content: "hide"; }
+.method { font-family: var(--mono); font-size: 0.95rem; color: var(--ink-2); }
+.path { font-family: var(--mono); font-size: 0.95rem; overflow-wrap: anywhere; }
+.code { font-family: var(--mono); font-weight: 700; padding: 0 0.35rem; border-radius: 4px; }
+.code.ok { color: var(--pass); background: var(--pass-tint); }
+.code.bad { color: var(--fail); background: var(--fail-tint); }
+.code.expected { color: var(--ink); background: #e3e6e9; }
+.ms { color: var(--ink-2); min-width: 4.5rem; text-align: right; }
+.note { grid-column: 2 / -1; color: var(--ink-2); font-size: 0.85rem; }
+pre { margin: 0.4rem 0 0.2rem; padding: 0.6rem 0.75rem; background: var(--ink); color: #e9edf0; border-radius: 6px; font: 0.9rem/1.45 var(--mono); max-height: 18rem; overflow: auto; }
+pre::selection, pre *::selection { background: var(--amber); color: var(--ink); }
+
+.race { margin: 0.9rem 0 0 5.2rem; }
+.grid { display: grid; grid-template-columns: repeat(25, 1fr); gap: 4px; max-width: 46rem; }
+.cell { aspect-ratio: 1; border-radius: 3px; background: #cdd3d8; transition: background 180ms ease-out, transform 180ms cubic-bezier(.2,.9,.3,1.3); }
+.cell.sent { background: #9aa4ac; }
+.cell.won { background: var(--pass); transform: scale(1.15); }
+.cell.lost { background: #7c868e; }
+.cell.err { background: var(--fail); }
+.tally { margin: 0.6rem 0 0; display: flex; gap: 1.75rem; font-size: 0.95rem; }
+.tally b { font-size: 1.35rem; }
+.legend { font-size: 0.9rem; color: var(--ink-2); margin: 0.35rem 0 0; }
+
+aside { padding-top: 1.4rem; position: sticky; top: 0; align-self: start; max-height: 100vh; overflow: auto; }
+@media (max-width: 900px) { aside { position: static; max-height: none; } .tally { flex-wrap: wrap; gap: 0.25rem 1.25rem; } }
+aside h2 { font-size: 1.05rem; }
+.counters { margin: 0.6rem 0 1.25rem; display: grid; grid-template-columns: 1fr auto; gap: 0.15rem 1rem; }
+.counters dt { color: var(--ink-2); }
+.counters dd { margin: 0; font-weight: 700; font-size: 1.3rem; text-align: right; }
+.counters dd.flash { animation: flash 900ms ease-out; }
+@keyframes flash { from { color: var(--amber-press); } to { color: var(--ink); } }
+.feed { list-style: none; padding: 0; margin: 0.5rem 0 0; font-size: 0.85rem; }
+.feed li { padding: 0.4rem 0; border-top: 1px solid var(--rule); }
+.feed .rk { font-family: var(--mono); font-size: 0.8rem; }
+.feed time { display: block; color: var(--ink-2); font-size: 0.85rem; }
+.empty { color: var(--ink-2); font-size: 0.85rem; }
+.ctx { font-size: 0.85rem; color: var(--ink-2); border-top: 1px solid var(--rule); padding-top: 0.8rem; margin-top: 1.25rem; }
+.ctx code { font-family: var(--mono); font-size: 0.8rem; color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>YB Rental <span>proof of concept, live</span></h1>
+  <ul class="health" id="health" aria-label="Service health"></ul>
+</header>
+
+<main>
+<section aria-label="Scenarios">
+
+  <article class="row" data-scn="book">
+    <div class="row-head">
+      <div class="hyp">H1<small>TC-01</small></div>
+      <div><h2>Book a car</h2><p class="claim">Search free vehicles for a test window, then reserve the first one. Booking creates an invoice in Billing over a direct service call.</p></div>
+      <button class="run" type="button">Run</button>
+    </div>
+    <p class="verdict" role="status"></p><ol class="ledger"></ol>
+  </article>
+
+  <article class="row" data-scn="race">
+    <div class="row-head">
+      <div class="hyp">H1<small>TC-02<br>TC-03</small></div>
+      <div><h2>Fifty customers, one car</h2><p class="claim">Send 50 booking requests for the same vehicle and dates at once. Exactly one may win; the other 49 must get 409.</p></div>
+      <button class="run" type="button">Start race</button>
+    </div>
+    <div class="race">
+      <div class="grid" id="grid" aria-hidden="true"></div>
+      <p class="tally" aria-live="polite"><span><b id="t201">0</b> booked (201)</span><span><b id="t409">0</b> rejected (409)</span><span><b id="terr">0</b> other</span></p>
+      <p class="legend">Your browser holds about 6 connections per host, so it sends these in waves. The load script (<code>tests/load/run_load.py</code>) runs the true 50-way race.</p>
+    </div>
+    <p class="verdict" role="status"></p><ol class="ledger"></ol>
+  </article>
+
+  <article class="row" data-scn="replay">
+    <div class="row-head">
+      <div class="hyp">H1<small>TC-04</small></div>
+      <div><h2>Same request, sent twice</h2><p class="claim">A retried request with the same Idempotency-Key gets the original answer back, and no second reservation is made.</p></div>
+      <button class="run" type="button">Run</button>
+    </div>
+    <p class="verdict" role="status"></p><ol class="ledger"></ol>
+  </article>
+
+  <article class="row" data-scn="pay">
+    <div class="row-head">
+      <div class="hyp">H3<small>TC-06</small></div>
+      <div><h2>Pay with GCash</h2><p class="claim">The mock gateway sends a signed webhook to Billing. The unpaid reservation from "Book a car" (or a fresh one, if it is already paid) should turn CONFIRMED within 60 seconds.</p></div>
+      <button class="run" type="button">Pay</button>
+    </div>
+    <p class="verdict" role="status"></p><ol class="ledger"></ol>
+  </article>
+
+  <article class="row" data-scn="dupe">
+    <div class="row-head">
+      <div class="hyp">H3<small>TC-07<br>TC-08</small></div>
+      <div><h2>Replayed and forged webhooks</h2><p class="claim">Resend the same payment twice, then send one with a wrong signature. The duplicate changes nothing; the forgery gets 401.</p></div>
+      <button class="run" type="button">Run</button>
+    </div>
+    <p class="verdict" role="status"></p><ol class="ledger"></ol>
+  </article>
+
+  <article class="row" data-scn="poison">
+    <div class="row-head">
+      <div class="hyp">H4<small>TC-09</small></div>
+      <div><h2>A message that always fails</h2><p class="claim">Publish a poison event. Notification retries it 3 times, then parks it in the dead-letter queue. Nothing is lost.</p></div>
+      <button class="run" type="button">Publish</button>
+    </div>
+    <p class="verdict" role="status"></p><ol class="ledger"></ol>
+  </article>
+
+</section>
+
+<aside aria-label="Message flow">
+  <h2>Notification service</h2>
+  <dl class="counters">
+    <dt>Delivered</dt><dd id="c-delivered">–</dd>
+    <dt>Failed attempts</dt><dd id="c-failed">–</dd>
+    <dt>Waiting in queue</dt><dd id="c-queue">–</dd>
+    <dt>Dead-letter queue</dt><dd id="c-dlq">–</dd>
+  </dl>
+  <h2>Latest events delivered</h2>
+  <ul class="feed" id="feed"><li class="empty">No events yet. Run a scenario.</li></ul>
+  <p class="ctx">Counts refresh every 2 seconds from <code>GET :8004/v1/stats</code>. Measured numbers for the report live in <code>RESULTS.md</code>.</p>
+</aside>
+</main>
+
+<script>
+const host = location.hostname || "localhost";
+const URLS = { booking: `http://${host}:8001`, billing: `http://${host}:8002`, gateway: `http://${host}:8003`, notify: `http://${host}:8004` };
+const shared = { reservation: null };
+
+const $ = (s, el = document) => el.querySelector(s);
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now());
+const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+
+function testWindow(days = 3) {
+  // Random far-future window on test vehicles 1..10, which the seed data never books.
+  const start = new Date(Date.UTC(2032, 0, 1, 0) + Math.floor(Math.random() * 24 * 365 * 15) * 3600e3);
+  const end = new Date(start.getTime() + days * 86400e3);
+  const iso = (d) => d.toISOString().replace(".000Z", "+00:00");
+  return { start: iso(start), end: iso(end) };
+}
+
+async function call(method, url, body, headers = {}) {
+  const t0 = performance.now();
+  try {
+    const r = await fetch(url, { method, headers: body ? { "Content-Type": "application/json", ...headers } : headers, body: body ? JSON.stringify(body) : undefined });
+    const text = await r.text();
+    let data; try { data = JSON.parse(text); } catch { data = text; }
+    return { status: r.status, data, ms: performance.now() - t0, headers: r.headers };
+  } catch (e) {
+    return { status: 0, data: { error: "Service unreachable: " + e.message }, ms: performance.now() - t0 };
+  }
+}
+
+function log(row, method, url, res, { expect, note, request } = {}) {
+  const li = document.createElement("li");
+  const good = expect ? expect.includes(res.status) : res.status >= 200 && res.status < 300;
+  const cls = !good ? "bad" : res.status >= 400 ? "expected" : "ok";
+  const path = url.replace(/^https?:\/\/[^/]+/, "");
+  li.innerHTML = `<details><summary><span class="method">${method}</span><span class="path">${esc(path)}</span>
+    <span class="code ${cls}">${res.status || "ERR"}</span><span class="ms">${res.ms.toFixed(0)} ms</span>
+    ${note ? `<span class="note">${esc(note)}</span>` : ""}</summary>
+    ${request ? `<pre aria-label="Request">${esc(JSON.stringify(request, null, 2))}</pre>` : ""}
+    <pre aria-label="Response">${esc(typeof res.data === "string" ? res.data : JSON.stringify(res.data, null, 2))}</pre></details>`;
+  $(".ledger", row).append(li);
+  return good;
+}
+
+function verdict(row, ok, text) {
+  const v = $(".verdict", row);
+  v.className = "verdict " + (ok ? "pass" : "fail");
+  v.textContent = (ok ? "Holds: " : "Failed: ") + text;
+}
+
+async function availabilityAndBook(row, label) {
+  const w = testWindow();
+  const aUrl = `${URLS.booking}/v1/vehicles/availability?start=${encodeURIComponent(w.start)}&end=${encodeURIComponent(w.end)}`;
+  const a = await call("GET", aUrl);
+  log(row, "GET", aUrl, a, { note: a.status === 200 ? `${a.data.count} vehicles free` : undefined });
+  if (a.status !== 200) return null;
+  const v = a.data.vehicles.find((x) => x.id <= 10);
+  if (!v) return null;
+  const body = { vehicle_id: v.id, customer_id: label, start: w.start, end: w.end };
+  const key = uid();
+  const r = await call("POST", `${URLS.booking}/v1/reservations`, body, { "Idempotency-Key": key });
+  log(row, "POST", `${URLS.booking}/v1/reservations`, r, { expect: [201], request: body, note: r.status === 201 ? `${v.plate} · ${v.vehicle_class.replace("_", " ").toLowerCase()} · PHP ${r.data.amount.toLocaleString()}` : undefined });
+  return r.status === 201 ? { ...r.data, body, key, plate: v.plate } : null;
+}
+
+const scenarios = {
+  async book(row) {
+    const res = await availabilityAndBook(row, "demo-customer");
+    if (!res) return verdict(row, false, "the reservation was not created.");
+    shared.reservation = res;
+    verdict(row, !!res.invoice_id, res.invoice_id ? `${res.plate} reserved, status ${res.status}, invoice created.` : "reserved, but Billing did not return an invoice.");
+  },
+
+  async race(row) {
+    const grid = $("#grid"); grid.innerHTML = "";
+    const cells = Array.from({ length: 50 }, () => grid.appendChild(Object.assign(document.createElement("div"), { className: "cell" })));
+    const t = { 201: 0, 409: 0, err: 0 };
+    const paint = () => { $("#t201").textContent = t[201]; $("#t409").textContent = t[409]; $("#terr").textContent = t.err; };
+    paint();
+    const w = testWindow();
+    const body = { vehicle_id: 1 + Math.floor(Math.random() * 10), customer_id: "racer", start: w.start, end: w.end };
+    const results = await Promise.all(cells.map(async (cell, i) => {
+      cell.classList.add("sent");
+      const r = await call("POST", `${URLS.booking}/v1/reservations`, { ...body, customer_id: `racer-${i + 1}` }, { "Idempotency-Key": uid() });
+      if (r.status === 201) { t[201]++; cell.className = "cell won"; }
+      else if (r.status === 409) { t[409]++; cell.className = "cell lost"; }
+      else { t.err++; cell.className = "cell err"; }
+      paint();
+      return r;
+    }));
+    const winner = results.find((r) => r.status === 201);
+    if (winner) log(row, "POST", `${URLS.booking}/v1/reservations`, winner, { expect: [201], note: "the one winner" });
+    const loser = results.find((r) => r.status === 409);
+    if (loser) log(row, "POST", `${URLS.booking}/v1/reservations`, loser, { expect: [409], note: "one of the rejections (problem+json)" });
+    // TC-03: a partly overlapping range must also be rejected
+    const shift = (s, d) => new Date(new Date(s).getTime() + d * 86400e3).toISOString().replace(".000Z", "+00:00");
+    const overlap = { ...body, customer_id: "late-customer", start: shift(w.start, 1), end: shift(w.end, 1) };
+    const o = await call("POST", `${URLS.booking}/v1/reservations`, overlap, { "Idempotency-Key": uid() });
+    log(row, "POST", `${URLS.booking}/v1/reservations`, o, { expect: [409], request: overlap, note: "overlapping dates (one day later)" });
+    const ok = t[201] === 1 && t[409] === 49 && t.err === 0 && o.status === 409;
+    verdict(row, ok, `${t[201]} booked, ${t[409]} rejected, ${t.err} other; overlapping range got ${o.status}.`);
+  },
+
+  async replay(row) {
+    const first = await availabilityAndBook(row, "retry-customer");
+    if (!first) return verdict(row, false, "the first request did not succeed.");
+    const r2 = await call("POST", `${URLS.booking}/v1/reservations`, first.body, { "Idempotency-Key": first.key });
+    log(row, "POST", `${URLS.booking}/v1/reservations`, r2, { expect: [201], request: first.body, note: "same Idempotency-Key again" });
+    const same = r2.status === 201 && r2.data.reservation_id === first.reservation_id;
+    verdict(row, same, same ? `the retry returned the same reservation ${first.reservation_id.slice(0, 8)}…, no duplicate.` : "the retry produced a different result.");
+  },
+
+  async pay(row) {
+    let res = shared.reservation;
+    if (!res || res.gatewayRef) {
+      // Never re-pay a reservation that is already paid: book a fresh one.
+      $(".ledger", row).insertAdjacentHTML("beforeend", `<li class="empty">Booking a fresh unpaid reservation to pay for.</li>`);
+      res = await availabilityAndBook(row, "demo-customer");
+      if (!res) return verdict(row, false, "could not create a reservation to pay for.");
+      shared.reservation = res;
+    }
+    const ref = "GW-" + uid().replace(/-/g, "").slice(0, 16);
+    res.gatewayRef = ref;
+    const t0 = performance.now();
+    const body = { invoice_id: res.invoice_id, amount: res.amount, gatewayRef: ref, provider: "GCASH", mode: "valid" };
+    const g = await call("POST", `${URLS.gateway}/simulate/pay`, body);
+    log(row, "POST", `${URLS.gateway}/simulate/pay`, g, { request: body, note: g.status === 200 ? `Billing answered ${g.data.sent[0].status_code}` : undefined });
+    if (g.status !== 200 || g.data.sent[0].status_code !== 200) return verdict(row, false, "the payment webhook was not accepted, so nothing was confirmed.");
+    let status = "";
+    let last;
+    while (performance.now() - t0 < 60000) {
+      last = await call("GET", `${URLS.booking}/v1/reservations/${res.reservation_id}`);
+      status = last.data && last.data.status;
+      if (status === "CONFIRMED") break;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    const secs = (performance.now() - t0) / 1000;
+    log(row, "GET", `${URLS.booking}/v1/reservations/${res.reservation_id}`, last, { note: `status ${status}` });
+    verdict(row, status === "CONFIRMED", status === "CONFIRMED" ? `reservation CONFIRMED ${secs.toFixed(2)} s after the gateway sent the payment.` : `still ${status} after 60 s.`);
+  },
+
+  async dupe(row) {
+    if (!shared.reservation || !shared.reservation.gatewayRef) {
+      return verdict(row, false, 'run "Pay with GCash" first, so there is a payment to replay.');
+    }
+    const res = shared.reservation;
+    const dBody = { invoice_id: res.invoice_id, amount: res.amount, gatewayRef: res.gatewayRef, mode: "duplicate" };
+    const d = await call("POST", `${URLS.gateway}/simulate/pay`, dBody);
+    const dupOk = d.status === 200 && d.data.sent.every((s) => s.status_code === 200 && s.body.duplicate === true);
+    log(row, "POST", `${URLS.gateway}/simulate/pay`, d, { request: dBody, note: dupOk ? "both replays answered duplicate: true" : "a replay was not treated as duplicate" });
+    const inv = await call("GET", `${URLS.billing}/v1/invoices/${res.invoice_id}`);
+    const onePay = inv.status === 200 && inv.data.payments.length === 1;
+    log(row, "GET", `${URLS.billing}/v1/invoices/${res.invoice_id}`, inv, { note: inv.status === 200 ? `${inv.data.payments.length} payment row(s), invoice ${inv.data.status}` : undefined });
+    const bBody = { invoice_id: res.invoice_id, amount: res.amount, mode: "bad_signature" };
+    const b = await call("POST", `${URLS.gateway}/simulate/pay`, bBody);
+    const forged = b.status === 200 ? b.data.sent[0].status_code : 0;
+    log(row, "POST", `${URLS.gateway}/simulate/pay`, b, { request: bBody, note: `Billing answered ${forged} to the forged signature` });
+    const ok = dupOk && onePay && forged === 401;
+    verdict(row, ok, `duplicate ${dupOk ? "ignored" : "NOT ignored"}, ${onePay ? "one" : "wrong number of"} payment row, forged webhook got ${forged}.`);
+  },
+
+  async poison(row) {
+    const before = await call("GET", `${URLS.notify}/v1/stats`);
+    const id = "poison-" + uid().slice(0, 8);
+    const body = { routing_key: "booking.demo", payload: { poison: true, note: "always fails" }, message_id: id };
+    const p = await call("POST", `${URLS.notify}/internal/v1/test/publish`, body);
+    log(row, "POST", `${URLS.notify}/internal/v1/test/publish`, p, { request: body });
+    const t0 = performance.now();
+    let f = { data: [] };
+    while (performance.now() - t0 < 15000) {
+      f = await call("GET", `${URLS.notify}/v1/failures?message_id=${id}`);
+      if (Array.isArray(f.data) && f.data.length >= 4) break;
+      await new Promise((r) => setTimeout(r, 200));
+    }
+    const attempts = Array.isArray(f.data) ? f.data.length : 0;
+    log(row, "GET", `${URLS.notify}/v1/failures?message_id=${id}`, f, { note: `${attempts} attempts (1 first try + ${Math.max(0, attempts - 1)} retries)` });
+    await new Promise((r) => setTimeout(r, 300));
+    const after = await call("GET", `${URLS.notify}/v1/stats`);
+    const grew = after.status === 200 && before.status === 200 && after.data.dlq_depth === before.data.dlq_depth + 1;
+    log(row, "GET", `${URLS.notify}/v1/stats`, after, { note: after.status === 200 ? `DLQ ${before.data.dlq_depth} → ${after.data.dlq_depth}` : undefined });
+    verdict(row, attempts === 4 && grew, `${Math.max(0, attempts - 1)} retries, ${grew ? "then moved to the dead-letter queue" : "but the DLQ did not grow by one"}.`);
+  },
+};
+
+document.querySelectorAll(".row").forEach((row) => {
+  const btn = $(".run", row);
+  const label = btn.textContent;
+  btn.addEventListener("click", async () => {
+    btn.disabled = true; btn.setAttribute("aria-busy", "true"); btn.textContent = "Running…";
+    const t0 = performance.now();
+    const tick = setInterval(() => { btn.textContent = `Running… ${Math.floor((performance.now() - t0) / 1000)} s`; }, 1000);
+    $(".ledger", row).innerHTML = ""; $(".verdict", row).className = "verdict";
+    try { await scenarios[row.dataset.scn](row); }
+    catch (e) { verdict(row, false, "the page hit an error: " + e.message); }
+    finally { clearInterval(tick); btn.disabled = false; btn.removeAttribute("aria-busy"); btn.textContent = label; refreshStats(); }
+  });
+});
+
+const SERVICES = [["Booking", URLS.booking], ["Billing", URLS.billing], ["Gateway", URLS.gateway], ["Notification", URLS.notify]];
+$("#health").innerHTML = SERVICES.map(([n]) => `<li><span class="dot" data-svc="${n}"></span>${n}</li>`).join("");
+async function refreshHealth() {
+  for (const [n, u] of SERVICES) {
+    const r = await call("GET", `${u}/health`);
+    const d = $(`[data-svc="${n}"]`);
+    d.className = "dot " + (r.status === 200 ? "up" : "down");
+    const li = d.parentElement;
+    li.title = r.status === 200 ? `${n} is up` : `${n} is not answering`;
+    li.querySelector(".down-label")?.remove();
+    if (r.status !== 200) li.insertAdjacentHTML("beforeend", ` <span class="down-label">down</span>`);
+  }
+}
+
+const prev = {};
+async function refreshStats() {
+  const s = await call("GET", `${URLS.notify}/v1/stats`);
+  const map = { delivered: "c-delivered", failed_attempts: "c-failed", queue_depth: "c-queue", dlq_depth: "c-dlq" };
+  for (const [k, id] of Object.entries(map)) {
+    const el = $("#" + id);
+    const v = s.status === 200 ? s.data[k] : "–";
+    if (prev[k] !== undefined && prev[k] !== v) { el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); }
+    prev[k] = v; el.textContent = v;
+  }
+  const n = await call("GET", `${URLS.notify}/v1/notifications?limit=6`);
+  if (n.status === 200 && Array.isArray(n.data) && n.data.length) {
+    $("#feed").innerHTML = n.data.map((x) => `<li><span class="rk">${esc(x.routing_key)}</span><time>${new Date(x.delivered_at).toLocaleTimeString()}</time></li>`).join("");
+  }
+}
+$("#grid").innerHTML = '<div class="cell"></div>'.repeat(50);
+refreshHealth(); refreshStats();
+setInterval(refreshStats, 2000); setInterval(refreshHealth, 10000);
+</script>
+</body>
+</html>

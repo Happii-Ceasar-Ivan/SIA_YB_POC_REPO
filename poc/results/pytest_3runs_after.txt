@@ -1,0 +1,9 @@
+== run 1
+.TC-02 201=1 409=49 other=0 rows=1
+29 passed in 53.09s
+== run 2
+.TC-02 201=1 409=49 other=0 rows=1
+29 passed in 53.15s
+== run 3
+.TC-02 201=1 409=49 other=0 rows=1
+29 passed in 50.32s

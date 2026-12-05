@@ -1,0 +1,137 @@
+{
+  "runs": [
+    {
+      "run": 1,
+      "TC-02": {
+        "requests": 50,
+        "201": 1,
+        "409": 49,
+        "other": 0,
+        "db_rows": 1,
+        "pass": true
+      },
+      "TC-05": {
+        "n": 200,
+        "p50_ms": 194.29,
+        "p95_ms": 597.48,
+        "p99_ms": 1002.99,
+        "max_ms": 1078.04,
+        "mean_ms": 256.16,
+        "requests": 200,
+        "concurrency": 20,
+        "errors": 0,
+        "error_detail": [],
+        "pass": false
+      },
+      "TC-11": {
+        "n": 200,
+        "p50_ms": 3.5,
+        "p95_ms": 4.6,
+        "p99_ms": 4.86,
+        "max_ms": 5.43,
+        "mean_ms": 3.55,
+        "pass": true
+      }
+    },
+    {
+      "run": 2,
+      "TC-02": {
+        "requests": 50,
+        "201": 1,
+        "409": 49,
+        "other": 0,
+        "db_rows": 1,
+        "pass": true
+      },
+      "TC-05": {
+        "n": 200,
+        "p50_ms": 220.83,
+        "p95_ms": 688.27,
+        "p99_ms": 892.32,
+        "max_ms": 1276.0,
+        "mean_ms": 276.29,
+        "requests": 200,
+        "concurrency": 20,
+        "errors": 0,
+        "error_detail": [],
+        "pass": false
+      },
+      "TC-11": {
+        "n": 200,
+        "p50_ms": 3.29,
+        "p95_ms": 4.38,
+        "p99_ms": 5.81,
+        "max_ms": 6.02,
+        "mean_ms": 3.39,
+        "pass": true
+      }
+    },
+    {
+      "run": 3,
+      "TC-02": {
+        "requests": 50,
+        "201": 1,
+        "409": 49,
+        "other": 0,
+        "db_rows": 1,
+        "pass": true
+      },
+      "TC-05": {
+        "n": 200,
+        "p50_ms": 194.25,
+        "p95_ms": 696.12,
+        "p99_ms": 910.13,
+        "max_ms": 1379.59,
+        "mean_ms": 261.39,
+        "requests": 200,
+        "concurrency": 20,
+        "errors": 0,
+        "error_detail": [],
+        "pass": false
+      },
+      "TC-11": {
+        "n": 200,
+        "p50_ms": 3.28,
+        "p95_ms": 4.09,
+        "p99_ms": 4.6,
+        "max_ms": 5.48,
+        "mean_ms": 3.33,
+        "pass": true
+      }
+    }
+  ],
+  "median_p95_ms": {
+    "TC-05": 688.27,
+    "TC-11": 4.38
+  },
+  "tc02_per_run": [
+    {
+      "201": 1,
+      "409": 49,
+      "other": 0,
+      "db_rows": 1,
+      "pass": true
+    },
+    {
+      "201": 1,
+      "409": 49,
+      "other": 0,
+      "db_rows": 1,
+      "pass": true
+    },
+    {
+      "201": 1,
+      "409": 49,
+      "other": 0,
+      "db_rows": 1,
+      "pass": true
+    }
+  ],
+  "environment": {
+    "platform": "Windows-11-10.0.22631-SP0",
+    "cpu_count": 12,
+    "python": "3.14.5",
+    "docker_server_version": "29.9.3",
+    "timestamp": "2026-11-28T09:50:45.458683+00:00"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "run": 3,
+  "TC-02": {
+    "requests": 50,
+    "201": 1,
+    "409": 49,
+    "other": 0,
+    "db_rows": 1,
+    "pass": true
+  },
+  "TC-05": {
+    "n": 200,
+    "p50_ms": 194.25,
+    "p95_ms": 696.12,
+    "p99_ms": 910.13,
+    "max_ms": 1379.59,
+    "mean_ms": 261.39,
+    "requests": 200,
+    "concurrency": 20,
+    "errors": 0,
+    "error_detail": [],
+    "pass": false
+  },
+  "TC-11": {
+    "n": 200,
+    "p50_ms": 3.28,
+    "p95_ms": 4.09,
+    "p99_ms": 4.6,
+    "max_ms": 5.48,
+    "mean_ms": 3.33,
+    "pass": true
+  }
+}

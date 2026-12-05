@@ -1,0 +1,6 @@
+run | TC-02 201/409/oth/rows   | TC-05 p50/p95/p99/max (err)        | TC-11 p50/p95/p99/max
+  1 | 1/49/0/1                 | 234.1/902.9/1340.1/1586.98 (0)     | 4.14/5.67/6.52/7.41
+  2 | 1/49/0/1                 | 206.81/685.98/985.32/1160.57 (0)   | 4.71/12.32/17.51/19.01
+  3 | 1/49/0/1                 | 226.83/678.43/1025.35/1270.68 (0)  | 3.19/4.15/5.01/5.74
+median p95: TC-05=685.98 ms  TC-11=5.67 ms
+results written to D:\AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\poc\results
